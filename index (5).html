@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Sublyfe</title>
+<script>
+// Fix immédiat — affiche auth si pas de session
+window.addEventListener('DOMContentLoaded', function() {
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('auth-screen').style.display = 'flex';
+});
+</script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',system-ui,sans-serif;color:#1A1A2E;background:#F5F4FF;font-size:14px}
+#loading{display:flex;align-items:center;justify-content:center;min-height:100vh;background:#F5F4FF;flex-direction:column;gap:1rem}
+.loading-logo{font-size:32px;font-weight:700}
+.loading-logo span{background:linear-gradient(90deg,#6B3FA0,#FF6B6B);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.spinner{width:32px;height:32px;border:3px solid #E8E8EE;border-top-color:#6B3FA0;border-radius:50%;animation:spin 0.8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#auth-screen{display:none;align-items:center;justify-content:center;min-height:100vh;padding:2rem;background:#F5F4FF}
+.auth-card{background:white;border-radius:14px;padding:2rem;width:100%;max-width:380px;border:1px solid #E8E8EE}
+.auth-logo{font-size:26px;font-weight:700;margin-bottom:2px}
+.auth-logo span{background:linear-gradient(90deg,#6B3FA0,#FF6B6B);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.auth-tagline{font-size:13px;color:#8A8A99;margin-bottom:1.5rem;font-style:italic}
+.auth-tabs{display:flex;margin-bottom:1.5rem;border-bottom:1px solid #E8E8EE}
+.auth-tab{padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer;border:none;background:none;color:#8A8A99;border-bottom:2px solid transparent;margin-bottom:-1px;font-family:inherit}
+.auth-tab.active{color:#6B3FA0;border-bottom-color:#6B3FA0}
+.form-group{margin-bottom:1rem}
+.form-group label{display:block;font-size:11px;color:#8A8A99;margin-bottom:4px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px}
+.form-group input,.form-group select{width:100%;padding:9px 12px;border-radius:8px;border:1px solid #E8E8EE;background:white;color:#1A1A2E;font-size:14px;font-family:inherit}
+.btn-full{width:100%;padding:11px;border-radius:8px;background:linear-gradient(135deg,#6B3FA0,#9333EA);color:white;border:none;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;margin-top:0.5rem}
+.auth-error{margin-top:0.75rem;padding:0.75rem;background:#FEE2E2;border-radius:8px;font-size:12px;color:#DC2626;display:none}
+.auth-success{margin-top:0.75rem;padding:0.75rem;background:#E0F2E9;border-radius:8px;font-size:12px;color:#059669;display:none}
+.app{display:none;flex-direction:column;min-height:100vh}
+.beta-banner{background:linear-gradient(90deg,#6B3FA0,#FF6B6B);color:white;text-align:center;padding:10px 20px;font-size:13px;font-weight:600}
+.app-body{display:flex;flex:1}
+.sidebar{width:250px;background:white;border-right:1px solid #EEEEF5;display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto}
+.sidebar-brand{padding:1.5rem 1.25rem 1rem}
+.brand-logo{font-size:24px;font-weight:700}
+.brand-logo span{background:linear-gradient(90deg,#6B3FA0,#FF6B6B);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.brand-tagline{font-size:11px;color:#8A8A99;margin-top:3px;font-style:italic}
+.sidebar-sep{height:1px;background:#EEEEF5;margin:0 1.25rem 0.75rem}
+.nav-section-label{font-size:10px;font-weight:700;color:#B0A8C8;text-transform:uppercase;letter-spacing:1px;padding:0.75rem 1.25rem 0.35rem}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 1rem;margin:1px 0.75rem;border-radius:10px;color:#3A3A50;cursor:pointer;font-size:13px;font-weight:500;border:none;background:none;font-family:inherit;width:calc(100% - 1.5rem);text-align:left;transition:all .12s}
+.nav-item:hover{background:#F5F4FF;color:#6B3FA0}
+.nav-item.active{background:#F0EBF9;color:#6B3FA0;font-weight:600}
+.nav-emoji{font-size:18px;width:24px;text-align:center;flex-shrink:0}
+.nav-badge{margin-left:auto;background:#FF6B6B;color:white;font-size:10px;padding:2px 7px;border-radius:100px;font-weight:700}
+.nav-badge-new{margin-left:auto;background:linear-gradient(135deg,#6B3FA0,#9333EA);color:white;font-size:10px;padding:2px 8px;border-radius:100px;font-weight:700}
+.smoobu-badge{margin-left:auto;background:#E0F2E9;color:#059669;font-size:10px;padding:2px 8px;border-radius:100px;font-weight:700}
+.sidebar-footer{margin-top:auto;padding:0.75rem 1rem;border-top:1px solid #EEEEF5}
+.user-row{display:flex;align-items:center;gap:8px}
+.user-avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#6B3FA0,#FF6B6B);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;color:white;flex-shrink:0}
+.user-name{font-size:13px;font-weight:600}
+.user-plan{font-size:11px;color:#6B3FA0;font-weight:600}
+.btn-logout{margin-left:auto;background:none;border:none;cursor:pointer;color:#B0A8C8;font-size:18px}
+.main{flex:1;overflow-y:auto;background:#F5F4FF}
+.page{display:none;padding:2rem}
+.page.active{display:block}
+.page-title{font-size:28px;font-weight:700}
+.page-sub{font-size:13px;color:#8A8A99;margin-top:4px}
+.page-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1.5rem;gap:1rem;flex-wrap:wrap}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid #E8E8EE;background:white;color:#1A1A2E;font-family:inherit;display:inline-flex;align-items:center;gap:6px;transition:all .12s}
+.btn:hover{border-color:#6B3FA0;color:#6B3FA0}
+.btn-purple{background:linear-gradient(135deg,#6B3FA0,#9333EA);color:white;border:none}
+.btn-purple:hover{opacity:0.9;color:white}
+.btn-ai{background:linear-gradient(135deg,#7C3AED,#9333EA);color:white;border:none}
+.btn-green{background:linear-gradient(135deg,#059669,#10B981);color:white;border:none}
+.btn-sm{padding:5px 11px;font-size:12px}
+.btn:disabled{opacity:0.5;cursor:not-allowed}
+.card{background:white;border-radius:14px;padding:1.25rem;margin-bottom:1rem;border:1px solid #EEEEF5}
+.card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;gap:0.5rem;flex-wrap:wrap}
+.card-title{font-size:15px;font-weight:700}
+.grid-2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:1rem;margin-bottom:1rem}
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:1.25rem}
+.kpi{background:white;border-radius:12px;padding:1rem;border:1px solid #EEEEF5}
+.kpi-label{font-size:10px;color:#8A8A99;text-transform:uppercase;letter-spacing:0.8px;font-weight:700;margin-bottom:6px}
+.kpi-value{font-size:26px;font-weight:700;line-height:1}
+.kpi-delta{margin-top:6px;font-size:12px;font-weight:600}
+.kpi-ai{border-color:#C4B5FD;background:linear-gradient(135deg,#F5F0FF,white)}
+.kpi-ai .kpi-value{color:#6B3FA0}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:480px}
+th{text-align:left;padding:8px 10px;color:#8A8A99;font-size:10px;text-transform:uppercase;letter-spacing:0.8px;font-weight:700;border-bottom:1px solid #EEEEF5;white-space:nowrap}
+td{padding:11px 10px;border-bottom:1px solid #EEEEF5;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#FAFAFF}
+.apt-name{font-weight:600;display:flex;align-items:center;gap:8px}
+.apt-emoji{font-size:18px;width:32px;height:32px;background:#F5F4FF;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.tag{display:inline-block;padding:3px 9px;border-radius:100px;font-size:11px;font-weight:700}
+.tag-ok{background:#E0F2E9;color:#059669}
+.tag-warn{background:#FEF3C7;color:#D97706}
+.tag-bad{background:#FEE2E2;color:#DC2626}
+.tag-info{background:#F0EBF9;color:#6B3FA0}
+.tag-ai{background:linear-gradient(135deg,#F0EBF9,#FCE7F3);color:#6B3FA0}
+.tag-smoobu{background:#E0F2E9;color:#059669}
+.price-main{font-size:15px;font-weight:700}
+.price-floor{font-size:11px;color:#DC2626;font-weight:500}
+.price-ai{font-size:13px;font-weight:700;color:#6B3FA0}
+.price-comp{font-size:11px;color:#8A8A99}
+.toggle{width:34px;height:19px;border-radius:100px;border:none;cursor:pointer;position:relative;transition:background .15s;flex-shrink:0}
+.toggle.on{background:linear-gradient(90deg,#6B3FA0,#9333EA)}
+.toggle.off{background:#D1D1D8}
+.toggle::after{content:'';position:absolute;top:3px;width:13px;height:13px;border-radius:50%;background:white;transition:left .15s}
+.toggle.on::after{left:18px}
+.toggle.off::after{left:3px}
+.ai-bubble{background:linear-gradient(135deg,#F5F0FF,#FDF2FF);border:1px solid #C4B5FD;border-radius:12px;padding:1rem;margin-top:0.75rem}
+.ai-bubble-head{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#6B3FA0;margin-bottom:8px}
+.ai-dot{width:7px;height:7px;border-radius:50%;background:#6B3FA0;animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+.ai-bubble-text{font-size:13px;color:#3A3A50;line-height:1.65}
+.typing{display:flex;gap:5px;align-items:center;padding:4px 0}
+.typing span{width:7px;height:7px;border-radius:50%;background:#9B72CF;animation:bounce 1s infinite}
+.typing span:nth-child(2){animation-delay:.15s}
+.typing span:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.event-card{background:white;border-radius:12px;padding:1rem;border:1px solid #EEEEF5;margin-bottom:0.75rem}
+.event-card.hot{border-color:#FCD34D;background:linear-gradient(135deg,#FFFBEB,white)}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(26,26,46,0.45);z-index:100;align-items:center;justify-content:center;padding:1rem}
+.modal-overlay.open{display:flex}
+.modal{background:white;border-radius:16px;padding:1.5rem;width:100%;max-width:420px;border:1px solid #EEEEF5;max-height:90vh;overflow-y:auto}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem}
+.modal-title{font-size:17px;font-weight:700}
+.modal-close{background:none;border:none;cursor:pointer;color:#8A8A99;font-size:20px}
+.toast{position:fixed;bottom:1.5rem;right:1.5rem;background:#1A1A2E;color:white;padding:10px 18px;border-radius:10px;font-size:13px;font-weight:600;z-index:200;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.show{opacity:1}
+.setting-row{display:flex;justify-content:space-between;align-items:center;padding:0.85rem 0;border-bottom:1px solid #EEEEF5}
+.setting-row:last-child{border-bottom:none}
+.setting-label{font-size:13px;font-weight:600}
+.setting-desc{font-size:12px;color:#8A8A99;margin-top:2px}
+.settings-section-title{font-size:10px;font-weight:700;color:#B0A8C8;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:0.5rem;padding-bottom:0.5rem;border-bottom:1px solid #EEEEF5}
+.smoobu-connect-box{background:linear-gradient(135deg,#F5F0FF,#ECFDF5);border:1px solid #C4B5FD;border-radius:14px;padding:1.5rem;margin-bottom:1rem}
+.status-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;display:inline-block}
+.status-dot.connected{background:#10B981}
+.status-dot.disconnected{background:#D1D1D8}
+.booking-platform{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.platform-airbnb{background:#FFE0D3;color:#FF5A5F}
+.platform-booking{background:#D3E8FF;color:#003580}
+.platform-direct{background:#E0F2E9;color:#059669}
+.platform-other{background:#F5F4FF;color:#6B3FA0}
+</style>
+</head>
+<body>
+
+<div id="loading">
+  <div class="loading-logo">Sub<span>lyfe</span></div>
+  <div class="spinner"></div>
+</div>
+
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-logo">Sub<span>lyfe</span></div>
+    <div class="auth-tagline">Sub. Life. Simplified.</div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchTab('login')">Connexion</button>
+      <button class="auth-tab" onclick="switchTab('register')">Créer un compte</button>
+    </div>
+    <div id="login-form">
+      <div class="form-group"><label>Email</label><input type="email" id="l-email" placeholder="vous@exemple.fr"/></div>
+      <div class="form-group"><label>Mot de passe</label><input type="password" id="l-pwd" placeholder="••••••••"/></div>
+      <button class="btn-full" id="btn-login" onclick="doLogin()">🚀 Se connecter</button>
+      <div class="auth-error" id="login-error"></div>
+    </div>
+    <div id="register-form" style="display:none">
+      <div class="form-group"><label>Nom complet</label><input type="text" id="r-name" placeholder="Marie Martin"/></div>
+      <div class="form-group"><label>Email</label><input type="email" id="r-email" placeholder="vous@exemple.fr"/></div>
+      <div class="form-group"><label>Profil</label>
+        <select id="r-type">
+          <option value="solo">🏠 Gestionnaire solo</option>
+          <option value="concierge">🏢 Conciergerie</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Mot de passe</label><input type="password" id="r-pwd" placeholder="min. 6 caractères"/></div>
+      <button class="btn-full" id="btn-register" onclick="doRegister()">✨ Créer mon compte</button>
+      <div class="auth-error" id="register-error"></div>
+      <div class="auth-success" id="register-success"></div>
+    </div>
+  </div>
+</div>
+
+<div class="app" id="app">
+  <div class="beta-banner">🚀 <strong>Beta Sublyfe</strong> — IA Pricing + Intégration Smoobu</div>
+  <div class="app-body">
+    <div class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo">Sub<span>lyfe</span></div>
+        <div class="brand-tagline">Sub. Life. Simplified.</div>
+      </div>
+      <div class="sidebar-sep"></div>
+      <div class="nav-section-label">Mon Business</div>
+      <button class="nav-item active" onclick="goTo('cockpit',this)"><span class="nav-emoji">📊</span>Le Cockpit</button>
+      <button class="nav-item" onclick="goTo('parc',this)"><span class="nav-emoji">🏠</span>Le Parc <span class="nav-badge" id="parc-badge">0</span></button>
+      <button class="nav-item" onclick="goTo('reservations',this)"><span class="nav-emoji">📋</span>Réservations</button>
+      <button class="nav-item" onclick="goTo('pricing',this)"><span class="nav-emoji">🤖</span>IA Pricing <span class="nav-badge-new">NEW</span></button>
+      <button class="nav-item" onclick="goTo('squad',this)"><span class="nav-emoji">👥</span>La Squad</button>
+      <div class="nav-section-label">Intégrations</div>
+      <button class="nav-item" onclick="goTo('smoobu',this)"><span class="nav-emoji">🔗</span>Smoobu <span class="smoobu-badge" id="smoobu-nav-badge" style="display:none">✓</span></button>
+      <div class="nav-section-label">Réseau Sublyfer</div>
+      <button class="nav-item" onclick="goTo('clean',this)"><span class="nav-emoji">🧹</span>Sublyfer Clean</button>
+      <button class="nav-item" onclick="goTo('annuaire',this)"><span class="nav-emoji">🟡</span>L'Annuaire</button>
+      <div class="nav-section-label">Compte</div>
+      <button class="nav-item" onclick="goTo('settings',this)"><span class="nav-emoji">⚙️</span>Paramètres</button>
+      <div class="sidebar-footer">
+        <div class="user-row">
+          <div class="user-avatar" id="s-avatar">?</div>
+          <div><div class="user-name" id="s-name">…</div><div class="user-plan" id="s-plan">…</div></div>
+          <button class="btn-logout" onclick="doLogout()">↩</button>
+        </div>
+      </div>
+    </div>
+    <div class="main">
+
+      <div class="page active" id="page-cockpit">
+        <div class="page-header">
+          <div><div class="page-title">Le Cockpit 📊</div><div class="page-sub" id="cockpit-date"></div></div>
+          <div class="actions">
+            <button class="btn" onclick="goTo('smoobu',document.querySelectorAll('.nav-item')[5])">🔗 Connecter Smoobu</button>
+            <button class="btn btn-ai" onclick="goTo('pricing',document.querySelectorAll('.nav-item')[3])">🤖 PriceBot</button>
+          </div>
+        </div>
+        <div class="kpi-grid" id="cockpit-kpis"></div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><div class="card-title">Le Parc — vue rapide</div></div>
+            <div class="table-wrap"><table id="cockpit-table"></table></div>
+            <div id="cockpit-empty" style="text-align:center;padding:2rem;color:#8A8A99;display:none">
+              <div style="font-size:32px;margin-bottom:8px">🏠</div>
+              <div style="font-weight:600;margin-bottom:4px">Aucun appartement</div>
+              <div style="font-size:12px">Ajoutez via Smoobu ou manuellement dans "Le Parc"</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div class="card-title">🔥 Événements chauds</div></div>
+            <div id="cockpit-events"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="page" id="page-parc">
+        <div class="page-header">
+          <div><div class="page-title">Le Parc 🏠</div><div class="page-sub" id="parc-sub"></div></div>
+          <div class="actions"><button class="btn btn-purple" onclick="openAddModal()">+ Ajouter</button></div>
+        </div>
+        <div class="card">
+          <div class="table-wrap"><table id="parc-table"></table></div>
+          <div id="parc-empty" style="text-align:center;padding:2rem;color:#8A8A99;display:none">
+            <div style="font-size:36px;margin-bottom:1rem">🏠</div>
+            <div style="font-weight:600;margin-bottom:6px">Aucun appartement</div>
+            <button class="btn btn-purple" onclick="openAddModal()" style="margin-top:0.5rem">+ Ajouter</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="page" id="page-reservations">
+        <div class="page-header">
+          <div><div class="page-title">Réservations 📋</div><div class="page-sub" id="res-sub"></div></div>
+          <div class="actions"><button class="btn btn-purple" onclick="openAddResModal()">+ Ajouter</button></div>
+        </div>
+        <div class="card">
+          <div class="table-wrap"><table id="res-table"></table></div>
+          <div id="res-empty" style="text-align:center;padding:2rem;color:#8A8A99;display:none">
+            <div style="font-size:36px;margin-bottom:1rem">📋</div>
+            <div style="font-weight:600;margin-bottom:6px">Aucune réservation</div>
+            <div style="font-size:12px;margin-bottom:1rem">Connectez Smoobu pour importer automatiquement</div>
+            <button class="btn btn-green" onclick="goTo('smoobu',document.querySelectorAll('.nav-item')[5])">🔗 Connecter Smoobu</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="page" id="page-pricing">
+        <div class="page-header">
+          <div><div class="page-title">IA Pricing 🤖</div><div class="page-sub">PriceBot analyse votre parc</div></div>
+          <div class="actions"><button class="btn btn-ai" onclick="runGlobal()" id="btn-global">🤖 Analyse globale</button></div>
+        </div>
+        <div id="global-result"></div>
+        <div class="card">
+          <div class="card-head"><div class="card-title">Recommandations</div><span class="tag tag-ai">🤖 IA active</span></div>
+          <div class="table-wrap"><table id="pricing-table"></table></div>
+        </div>
+      </div>
+
+      <div class="page" id="page-smoobu">
+        <div class="page-header"><div><div class="page-title">Intégration Smoobu 🔗</div><div class="page-sub">Importez vos données Airbnb & Booking automatiquement</div></div></div>
+        <div class="smoobu-connect-box">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:1rem">
+            <div style="font-size:36px">🔗</div>
+            <div>
+              <div style="font-size:16px;font-weight:700">Connecter Smoobu</div>
+              <div style="display:flex;align-items:center;gap:6px;margin-top:4px">
+                <div class="status-dot disconnected" id="status-dot"></div>
+                <span id="status-label" style="font-size:13px;font-weight:600">Non connecté</span>
+              </div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Clé API Smoobu</label>
+            <input type="text" id="smoobu-key" placeholder="Collez votre clé API ici…" style="font-family:monospace;font-size:12px"/>
+            <div style="font-size:11px;color:#8A8A99;margin-top:4px">Smoobu → Paramètres → Avancé → Clés API</div>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-green" onclick="testSmoobu()" id="btn-test">🔌 Tester la connexion</button>
+            <button class="btn btn-purple" onclick="saveSmoobuKey()" id="btn-save-smoobu" style="display:none">💾 Sauvegarder & Sync</button>
+          </div>
+          <div class="auth-error" id="smoobu-error"></div>
+          <div class="auth-success" id="smoobu-success"></div>
+        </div>
+        <div id="smoobu-data" style="display:none">
+          <div class="card">
+            <div class="card-head"><div class="card-title">Données Smoobu</div><button class="btn btn-green btn-sm" onclick="syncSmoobu()">🔄 Resync</button></div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem">
+              <div class="kpi"><div class="kpi-label">Appartements</div><div class="kpi-value" id="sm-apts">0</div></div>
+              <div class="kpi"><div class="kpi-label">Réservations</div><div class="kpi-value" id="sm-bookings">0</div></div>
+              <div class="kpi"><div class="kpi-label">Revenus importés</div><div class="kpi-value" id="sm-revenue">0€</div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div class="card-title">Appartements Smoobu</div></div>
+            <div class="table-wrap"><table id="smoobu-apts-table"></table></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div class="card-title">Dernières réservations</div></div>
+            <div class="table-wrap"><table id="smoobu-res-table"></table></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title">📖 Comment trouver votre clé API ?</div></div>
+          <div style="font-size:13px;line-height:2">
+            1️⃣ Connectez-vous sur <strong>smoobu.com</strong><br>
+            2️⃣ Allez dans <strong>Paramètres → Avancé → Clés API</strong><br>
+            3️⃣ Cliquez <strong>"Créer une clé API"</strong><br>
+            4️⃣ Copiez-la et collez-la ci-dessus
+          </div>
+        </div>
+      </div>
+
+      <div class="page" id="page-squad">
+        <div class="page-header"><div><div class="page-title">La Squad 👥</div></div></div>
+        <div class="card" style="text-align:center;padding:3rem">
+          <div style="font-size:40px;margin-bottom:1rem">👥</div>
+          <div style="font-weight:600;font-size:16px">Gestion de l'équipe ménage</div>
+          <div style="font-size:13px;color:#8A8A99;margin-top:6px">Bientôt disponible</div>
+        </div>
+      </div>
+
+      <div class="page" id="page-clean">
+        <div class="page-header"><div><div class="page-title">Sublyfer Clean 🧹</div></div></div>
+        <div class="card" style="text-align:center;padding:3rem">
+          <div style="font-size:48px;margin-bottom:1rem">🧹</div>
+          <div style="font-size:18px;font-weight:700;margin-bottom:8px">Réseau Sublyfer Clean</div>
+          <button class="btn btn-purple">Bientôt disponible</button>
+        </div>
+      </div>
+
+      <div class="page" id="page-annuaire">
+        <div class="page-header"><div><div class="page-title">L'Annuaire 🟡</div></div></div>
+        <div class="card" style="text-align:center;padding:3rem">
+          <div style="font-size:48px;margin-bottom:1rem">🟡</div>
+          <div style="font-size:18px;font-weight:700;margin-bottom:8px">Annuaire des partenaires</div>
+          <button class="btn btn-purple">Bientôt disponible</button>
+        </div>
+      </div>
+
+      <div class="page" id="page-settings">
+        <div class="page-header"><div><div class="page-title">Paramètres ⚙️</div></div></div>
+        <div class="card">
+          <div class="settings-section-title">Mon compte</div>
+          <div class="setting-row"><div><div class="setting-label">Nom</div></div><input type="text" id="set-name" style="width:180px;padding:6px 10px;border-radius:8px;border:1px solid #E8E8EE;font-size:13px;font-family:inherit"/></div>
+          <div class="setting-row"><div><div class="setting-label">Email</div></div><span id="set-email" style="font-size:13px;color:#8A8A99"></span></div>
+          <div style="margin-top:1rem" class="settings-section-title">IA Pricing</div>
+          <div class="setting-row"><div><div class="setting-label">Mode automatique</div><div class="setting-desc">PriceBot ajuste sans confirmation</div></div><button class="toggle on" onclick="this.classList.toggle('on');this.classList.toggle('off')"></button></div>
+          <div style="margin-top:1rem" class="settings-section-title">Abonnement</div>
+          <div class="setting-row"><div><div class="setting-label" id="set-plan">Plan Starter</div><div class="setting-desc">Jusqu'à 5 appartements · PriceBot · Smoobu sync</div></div><button class="btn btn-purple btn-sm">Upgrader →</button></div>
+          <button class="btn btn-purple" onclick="saveProfile()" style="margin-top:1rem">✓ Sauvegarder</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-head"><div class="modal-title" id="modal-title">Ajouter un appartement</div><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="form-group"><label>Nom</label><input type="text" id="m-name" placeholder="Studio Bastille"/></div>
+    <div class="form-group"><label>Zone</label><input type="text" id="m-zone" placeholder="Paris 11e"/></div>
+    <div class="form-group"><label>Emoji</label><select id="m-emoji"><option>🏠</option><option>🛋️</option><option>🌸</option><option>⭐</option><option>🏡</option><option>🌇</option></select></div>
+    <div class="form-group"><label>Loyer mensuel (€)</label><input type="number" id="m-rent" placeholder="900"/></div>
+    <div class="form-group"><label>Coût ménage / nuit (€)</label><input type="number" id="m-clean" placeholder="25"/></div>
+    <div class="form-group"><label>Prix / nuit (€)</label><input type="number" id="m-price" placeholder="95"/></div>
+    <div class="form-group"><label>Concurrent (€/nuit)</label><input type="number" id="m-comp" placeholder="105"/></div>
+    <div style="display:flex;gap:8px;margin-top:1.25rem">
+      <button class="btn" onclick="closeModal()" style="flex:1">Annuler</button>
+      <button class="btn btn-purple" onclick="saveAppart()" id="btn-save-appart" style="flex:2">✓ Enregistrer</button>
+    </div>
+    <div class="auth-error" id="modal-error"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-res">
+  <div class="modal">
+    <div class="modal-head"><div class="modal-title">Ajouter une réservation</div><button class="modal-close" onclick="closeResModal()">✕</button></div>
+    <div class="form-group"><label>Appartement</label><select id="mr-apt"></select></div>
+    <div class="form-group"><label>Arrivée</label><input type="date" id="mr-from"/></div>
+    <div class="form-group"><label>Départ</label><input type="date" id="mr-to"/></div>
+    <div class="form-group"><label>Prix total (€)</label><input type="number" id="mr-price" placeholder="350"/></div>
+    <div class="form-group"><label>Plateforme</label>
+      <select id="mr-platform"><option value="airbnb">🏠 Airbnb</option><option value="booking">🏨 Booking</option><option value="direct">✉️ Direct</option><option value="other">📌 Autre</option></select>
+    </div>
+    <div class="form-group"><label>Voyageur</label><input type="text" id="mr-guest" placeholder="Jean Dupont"/></div>
+    <div style="display:flex;gap:8px;margin-top:1.25rem">
+      <button class="btn" onclick="closeResModal()" style="flex:1">Annuler</button>
+      <button class="btn btn-purple" onclick="saveReservation()" style="flex:2">✓ Enregistrer</button>
+    </div>
+    <div class="auth-error" id="modal-res-error"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SB_URL='https://gtffekgqglpxjjligffi.supabase.co';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd0ZmZla2dxZ2xweGpqbGlnZmZpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAyNjUxODMsImV4cCI6MjA5NTg0MTE4M30.8SHvalTRdUD4dXjcKP8s13yXhtg3NDrjQCBXDlu-jyE';
+const SMOOBU_FN='/.netlify/functions/smoobu';
+let currentUser=null,currentProfile=null,apparts=[],reservations=[],events=[],editId=null,smoobuKey=null;
+
+const sbFetch=(path,opts={})=>fetch(`${SB_URL}/rest/v1/${path}`,{headers:{'apikey':SB_KEY,'Authorization':`Bearer ${currentUser?.access_token||SB_KEY}`,'Content-Type':'application/json','Prefer':'return=representation',...(opts.headers||{})}, method:opts.method||'GET', body:opts.body});
+const authFetch=(path,body)=>fetch(`${SB_URL}/auth/v1/${path}`,{method:'POST',headers:{'apikey':SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+const smoobuCall=(action,params={})=>fetch(SMOOBU_FN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,apiKey:smoobuKey,params})}).then(r=>r.json());
+
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500)}
+function showErr(id,msg){const el=document.getElementById(id);if(!el)return;el.textContent=msg;el.style.display='block';setTimeout(()=>el.style.display='none',5000)}
+function showOk(id,msg){const el=document.getElementById(id);if(!el)return;el.textContent=msg;el.style.display='block';setTimeout(()=>el.style.display='none',5000)}
+
+function switchTab(t){
+  document.querySelectorAll('.auth-tab').forEach((b,i)=>b.classList.toggle('active',i===(t==='login'?0:1)));
+  document.getElementById('login-form').style.display=t==='login'?'block':'none';
+  document.getElementById('register-form').style.display=t==='register'?'block':'none';
+}
+
+async function doLogin(){
+  const email=document.getElementById('l-email').value.trim();
+  const pwd=document.getElementById('l-pwd').value;
+  if(!email||!pwd){showErr('login-error','Remplissez tous les champs');return}
+  const btn=document.getElementById('btn-login');btn.disabled=true;btn.textContent='Connexion…';
+  try{
+    const res=await authFetch('token?grant_type=password',{email,password:pwd});
+    const data=await res.json();
+    if(data.error||data.error_description){showErr('login-error',data.error_description||data.error);btn.disabled=false;btn.textContent='🚀 Se connecter';return}
+    currentUser=data;
+    try{localStorage.setItem('sb_session',JSON.stringify(data));}catch(e){}
+    await loadApp();
+  }catch(e){showErr('login-error','Erreur réseau');btn.disabled=false;btn.textContent='🚀 Se connecter';}
+}
+
+async function doRegister(){
+  const name=document.getElementById('r-name').value.trim();
+  const email=document.getElementById('r-email').value.trim();
+  const pwd=document.getElementById('r-pwd').value;
+  const type=document.getElementById('r-type').value;
+  if(!name||!email||!pwd){showErr('register-error','Remplissez tous les champs');return}
+  if(pwd.length<6){showErr('register-error','6 caractères minimum');return}
+  const btn=document.getElementById('btn-register');btn.disabled=true;btn.textContent='Création…';
+  try{
+    const res=await authFetch('signup',{email,password:pwd,data:{name,type}});
+    const data=await res.json();
+    if(data.error){showErr('register-error',data.error);btn.disabled=false;btn.textContent='✨ Créer mon compte';return}
+    showOk('register-success','✓ Compte créé ! Connectez-vous.');
+    btn.disabled=false;btn.textContent='✨ Créer mon compte';
+    setTimeout(()=>switchTab('login'),2000);
+  }catch(e){showErr('register-error','Erreur réseau');btn.disabled=false;btn.textContent='✨ Créer mon compte';}
+}
+
+function doLogout(){
+  try{localStorage.removeItem('sb_session');}catch(e){}
+  currentUser=null;currentProfile=null;apparts=[];reservations=[];
+  document.getElementById('app').style.display='none';
+  document.getElementById('auth-screen').style.display='flex';
+}
+
+async function loadApp(){
+  document.getElementById('auth-screen').style.display='none';
+  document.getElementById('loading').style.display='flex';
+  try{
+    const pRes=await sbFetch(`profiles?id=eq.${currentUser.user.id}&select=*`);
+    const pData=await pRes.json();
+    currentProfile=(pData&&pData.length>0)?pData[0]:{id:currentUser.user.id,name:currentUser.user.email.split('@')[0],email:currentUser.user.email,type:'solo',plan:'Starter'};
+    const aRes=await sbFetch(`appartements?user_id=eq.${currentUser.user.id}&select=*&order=created_at.asc`);
+    apparts=await aRes.json()||[];
+    try{
+      const rRes=await sbFetch(`reservations?user_id=eq.${currentUser.user.id}&select=*&order=date_from.desc`);
+      reservations=await rRes.json()||[];
+    }catch(e){reservations=[];}
+    const eRes=await sbFetch(`evenements?select=*`);
+    events=await eRes.json()||[];
+    document.getElementById('loading').style.display='none';
+    document.getElementById('app').style.display='flex';
+    renderSidebar();renderAll();
+    document.getElementById('cockpit-date').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+    document.getElementById('set-name').value=currentProfile.name||'';
+    document.getElementById('set-email').textContent=currentProfile.email||'';
+    document.getElementById('set-plan').textContent='Plan '+(currentProfile.plan||'Starter');
+    if(smoobuKey)updateSmoobuUI(true);
+  }catch(e){
+    document.getElementById('loading').style.display='none';
+    document.getElementById('auth-screen').style.display='flex';
+  }
+}
+
+function renderSidebar(){
+  document.getElementById('s-name').textContent=(currentProfile.name||'User').split(' ')[0];
+  document.getElementById('s-avatar').textContent=(currentProfile.name||'U').charAt(0).toUpperCase();
+  document.getElementById('s-plan').textContent='Plan '+(currentProfile.plan||'Starter');
+  document.getElementById('parc-badge').textContent=apparts.length;
+}
+
+function floor(a){return Math.round((a.rent||0)/30+(a.cleaner||0))}
+
+function renderAll(){
+  renderKPIs();renderCockpitTable();renderCockpitEvents();
+  renderParcTable();renderResTable();renderPricingTable();
+  document.getElementById('parc-badge').textContent=apparts.length;
+  document.getElementById('parc-sub').textContent=apparts.length+' appartement'+(apparts.length>1?'s':'');
+  document.getElementById('res-sub').textContent=reservations.length+' réservation'+(reservations.length>1?'s':'');
+}
+
+function renderKPIs(){
+  const booked=apparts.filter(a=>a.booked);
+  const rev=booked.reduce((s,a)=>s+(a.price||0),0);
+  const total=apparts.length||1;
+  const ai=apparts.filter(a=>a.auto_pricing).length;
+  const monthRes=reservations.filter(r=>r.date_from&&r.date_from.startsWith(new Date().toISOString().slice(0,7)));
+  const monthRev=monthRes.reduce((s,r)=>s+(r.price_total||0),0);
+  document.getElementById('cockpit-kpis').innerHTML=`
+    <div class="kpi"><div class="kpi-label">Revenus ce soir</div><div class="kpi-value">${rev}€</div><div class="kpi-delta" style="color:#10B981">${booked.length}/${apparts.length} loués</div></div>
+    <div class="kpi"><div class="kpi-label">Revenus ce mois</div><div class="kpi-value">${monthRev}€</div><div class="kpi-delta" style="color:#059669">${monthRes.length} résa${monthRes.length>1?'s':''}</div></div>
+    <div class="kpi"><div class="kpi-label">Occupation</div><div class="kpi-value">${Math.round(booked.length/total*100)}%</div><div class="kpi-delta" style="color:#8A8A99">ce soir</div></div>
+    <div class="kpi kpi-ai"><div class="kpi-label">PriceBot</div><div class="kpi-value">${ai}/${apparts.length}</div><div class="kpi-delta" style="color:#6B3FA0">🤖 auto</div></div>`;
+}
+
+function renderCockpitTable(){
+  const e=document.getElementById('cockpit-empty');const t=document.getElementById('cockpit-table');
+  if(!apparts.length){e.style.display='block';t.innerHTML='';return}e.style.display='none';
+  t.innerHTML=`<thead><tr><th>Appartement</th><th>Prix/nuit</th><th>Statut</th><th>Reco IA</th></tr></thead><tbody>`+
+  apparts.slice(0,5).map(a=>`<tr><td><div class="apt-name"><div class="apt-emoji">${a.emoji||'🏠'}</div>${a.name}</div></td><td class="price-main">${a.price||0}€</td><td><span class="tag ${a.booked?'tag-ok':'tag-warn'}">${a.booked?'Loué':'Libre'}</span></td><td><span class="tag tag-ai">${a.ai_rec||Math.round((a.price||0)*1.08)}€</span></td></tr>`).join('')+`</tbody>`;
+}
+
+function renderCockpitEvents(){
+  const hot=events.filter(e=>e.hot).slice(0,3);
+  document.getElementById('cockpit-events').innerHTML=hot.length?hot.map(e=>`
+    <div class="event-card hot"><div style="display:flex;align-items:center;gap:10px">
+      <div style="font-size:24px">${e.emoji}</div>
+      <div style="flex:1"><div style="font-weight:600;font-size:13px">${e.name}</div><div style="font-size:12px;color:#8A8A99">${e.date_label}</div></div>
+      <div style="text-align:right"><div style="font-size:16px;font-weight:700;color:#D97706">+${e.boost}%</div></div>
+    </div></div>`).join(''):'<div style="color:#8A8A99;font-size:13px;text-align:center;padding:1rem">Aucun événement</div>';
+}
+
+function renderParcTable(){
+  const e=document.getElementById('parc-empty');const t=document.getElementById('parc-table');
+  if(!apparts.length){e.style.display='block';t.innerHTML='';return}e.style.display='none';
+  t.innerHTML=`<thead><tr><th>Appartement</th><th>Plancher</th><th>Prix/nuit</th><th>Statut</th><th>Marge</th><th>Actions</th></tr></thead><tbody>`+
+  apparts.map(a=>{const fl=floor(a);const safe=a.price>=fl;return`<tr>
+    <td><div class="apt-name"><div class="apt-emoji">${a.emoji||'🏠'}</div><div><div>${a.name}</div><div style="font-size:11px;color:#8A8A99">${a.zone||''}</div></div></div></td>
+    <td><div class="price-floor">${fl}€</div><div style="font-size:11px;color:#8A8A99">${a.rent||0}€ + ${a.cleaner||0}€</div></td>
+    <td><div class="price-main">${a.price||0}€</div><div class="price-comp">Conc: ${a.comp||0}€</div></td>
+    <td><span class="tag ${a.booked?'tag-ok':'tag-warn'}">${a.booked?'Loué':'Libre'}</span></td>
+    <td><span class="tag ${safe?'tag-ok':'tag-bad'}">${safe?'✓':'⚠'}</span></td>
+    <td style="white-space:nowrap">
+      <button class="btn btn-sm" onclick="openEdit('${a.id}')" style="margin-right:4px">✏️</button>
+      <button class="btn btn-sm" onclick="toggleBooked('${a.id}',${!a.booked})">${a.booked?'🔓':'🔒'}</button>
+      <button class="btn btn-sm" onclick="deleteAppart('${a.id}')" style="margin-left:4px;color:#DC2626">🗑</button>
+    </td>
+  </tr>`;}).join('')+`</tbody>`;
+}
+
+function renderResTable(){
+  const e=document.getElementById('res-empty');const t=document.getElementById('res-table');
+  if(!reservations.length){e.style.display='block';t.innerHTML='';return}e.style.display='none';
+  const pi={airbnb:'🏠',booking:'🏨',direct:'✉️',other:'📌'};
+  t.innerHTML=`<thead><tr><th>Appartement</th><th>Voyageur</th><th>Arrivée</th><th>Départ</th><th>Nuits</th><th>Revenus</th><th>Plateforme</th></tr></thead><tbody>`+
+  reservations.slice(0,50).map(r=>{
+    const apt=apparts.find(a=>a.id===r.appartement_id)||{name:r.apartment_name||'—',emoji:'🏠'};
+    const nights=r.nights||0;const pn=nights>0?Math.round((r.price_total||0)/nights):0;
+    return`<tr><td><div class="apt-name"><div class="apt-emoji">${apt.emoji||'🏠'}</div>${apt.name}</div></td>
+    <td>${r.guest_name||'—'}</td><td>${r.date_from||'—'}</td><td>${r.date_to||'—'}</td>
+    <td style="text-align:center">${nights}</td>
+    <td><div style="font-weight:700">${r.price_total||0}€</div><div style="font-size:11px;color:#8A8A99">${pn}€/nuit</div></td>
+    <td>${pi[r.platform||'other']}</td></tr>`;}).join('')+`</tbody>`;
+}
+
+function renderPricingTable(){
+  if(!apparts.length){document.getElementById('pricing-table').innerHTML=`<tr><td colspan="6" style="text-align:center;padding:2rem;color:#8A8A99">Ajoutez des appartements dans "Le Parc".</td></tr>`;return}
+  document.getElementById('pricing-table').innerHTML=`<thead><tr><th>Appartement</th><th>Prix actuel</th><th>Reco PriceBot</th><th>Contexte</th><th>Mode</th><th>Actions</th></tr></thead><tbody>`+
+  apparts.map(a=>{const rec=a.ai_rec||Math.round((a.price||0)*1.08);const diff=rec-(a.price||0);return`<tr>
+    <td><div class="apt-name"><div class="apt-emoji">${a.emoji||'🏠'}</div>${a.name}</div></td>
+    <td><div class="price-main">${a.price||0}€</div><div class="price-floor">Plancher: ${floor(a)}€</div></td>
+    <td><div class="price-ai">🤖 ${rec}€ <span style="font-size:11px;color:${diff>=0?'#059669':'#DC2626'}">(${diff>=0?'+':''}${diff}€)</span></div></td>
+    <td>${a.has_event?'<span class="tag tag-warn">🎸 Événement</span>':'<span class="tag" style="background:#F0F0F5;color:#8A8A99">Normal</span>'}</td>
+    <td><div style="display:flex;align-items:center;gap:6px"><button class="toggle ${a.auto_pricing?'on':'off'}" onclick="toggleAutoPricing('${a.id}',${!a.auto_pricing})"></button><span style="font-size:12px;color:#8A8A99">${a.auto_pricing?'Auto':'Manuel'}</span></div></td>
+    <td style="white-space:nowrap"><button class="btn btn-sm" onclick="applyAI('${a.id}',${rec})" style="margin-right:4px">✓</button><button class="btn btn-sm btn-ai" onclick="askAI('${a.id}')">🤖</button></td>
+  </tr><tr id="ai-row-${a.id}" style="display:none"><td colspan="6" style="padding:0 10px 12px"><div id="ai-bubble-${a.id}"></div></td></tr>`;}).join('')+`</tbody>`;
+}
+
+function updateSmoobuUI(connected){
+  const dot=document.getElementById('status-dot');
+  const label=document.getElementById('status-label');
+  const badge=document.getElementById('smoobu-nav-badge');
+  const saveBtn=document.getElementById('btn-save-smoobu');
+  if(connected){
+    dot.className='status-dot connected';label.textContent='Connecté ✓';
+    if(badge)badge.style.display='inline-block';
+    if(saveBtn)saveBtn.style.display='inline-flex';
+    document.getElementById('smoobu-data').style.display='block';
+  }
+}
+
+async function testSmoobu(){
+  const key=document.getElementById('smoobu-key').value.trim();
+  if(!key){showErr('smoobu-error','Entrez votre clé API');return}
+  const btn=document.getElementById('btn-test');btn.disabled=true;btn.textContent='Test…';
+  smoobuKey=key;
+  try{
+    const data=await smoobuCall('testConnection');
+    if(data.success){showOk('smoobu-success','✓ Connexion réussie !');updateSmoobuUI(true);}
+    else{showErr('smoobu-error','Clé invalide');smoobuKey=null;}
+  }catch(e){showErr('smoobu-error','Erreur de connexion');smoobuKey=null;}
+  btn.disabled=false;btn.textContent='🔌 Tester la connexion';
+}
+
+async function saveSmoobuKey(){
+  const key=document.getElementById('smoobu-key').value.trim();
+  if(!key)return;
+  smoobuKey=key;
+  try{localStorage.setItem('smoobu_key',key);}catch(e){}
+  await syncSmoobu();
+}
+
+async function syncSmoobu(){
+  if(!smoobuKey)return;
+  showToast('🔄 Sync Smoobu…');
+  try{
+    const aptsData=await smoobuCall('getApartments');
+    const smoobuApts=aptsData._embedded?.apartments||aptsData.apartments||[];
+    for(const sa of smoobuApts){
+      if(!apparts.find(a=>a.smoobu_id===String(sa.id))){
+        const body={user_id:currentUser.user.id,name:sa.name||'Appart Smoobu',zone:sa.city||'',emoji:'🏠',rent:0,cleaner:25,price:sa.price||100,comp:0,ai_rec:Math.round((sa.price||100)*1.08),booked:false,auto_pricing:true,has_event:false,smoobu_id:String(sa.id)};
+        const res=await sbFetch('appartements',{method:'POST',body:JSON.stringify(body)});
+        const created=await res.json();
+        if(Array.isArray(created)&&created[0])apparts.push(created[0]);
+      }
+    }
+    const bkData=await smoobuCall('getBookings');
+    const bookings=bkData.bookings||bkData._embedded?.bookings||[];
+    const real=bookings.filter(b=>!b['is-blocked-booking']);
+    let rev=0;
+    real.forEach(b=>rev+=b.price||0);
+    document.getElementById('sm-apts').textContent=smoobuApts.length;
+    document.getElementById('sm-bookings').textContent=real.length;
+    document.getElementById('sm-revenue').textContent=Math.round(rev)+'€';
+    renderSmoobuApts(smoobuApts);renderSmoobuRes(real);
+    renderAll();showToast(`✓ ${smoobuApts.length} apparts, ${real.length} réservations`);
+  }catch(e){showToast('⚠️ Erreur sync');}
+}
+
+function detectPlatform(ch){if(!ch)return'other';const c=ch.toLowerCase();if(c.includes('airbnb'))return'airbnb';if(c.includes('booking'))return'booking';if(c.includes('direct'))return'direct';return'other';}
+
+function renderSmoobuApts(apts){
+  const t=document.getElementById('smoobu-apts-table');
+  if(!apts||!apts.length){t.innerHTML='<tr><td style="padding:1rem;color:#8A8A99">Aucun appartement</td></tr>';return}
+  t.innerHTML=`<thead><tr><th>Nom</th><th>Ville</th><th>Prix base</th><th>ID</th></tr></thead><tbody>`+
+  apts.map(a=>`<tr><td><div class="apt-name"><div class="apt-emoji">🏠</div>${a.name||'—'}</div></td><td>${a.city||'—'}</td><td>${a.price||'—'}€</td><td><span style="font-size:11px;color:#8A8A99">#${a.id}</span></td></tr>`).join('')+`</tbody>`;
+}
+
+function renderSmoobuRes(bookings){
+  const t=document.getElementById('smoobu-res-table');
+  const real=bookings.filter(b=>!b['is-blocked-booking']).slice(0,10);
+  if(!real.length){t.innerHTML='<tr><td style="padding:1rem;color:#8A8A99">Aucune réservation</td></tr>';return}
+  const pi={airbnb:'🏠',booking:'🏨',direct:'✉️',other:'📌'};
+  t.innerHTML=`<thead><tr><th>Voyageur</th><th>Appartement</th><th>Arrivée</th><th>Départ</th><th>Montant</th></tr></thead><tbody>`+
+  real.map(b=>`<tr><td>${b.firstname?`${b.firstname} ${b.lastname||''}`.trim():'—'}</td><td>${b.apartment?.name||'—'}</td><td>${b.arrival||b.from||'—'}</td><td>${b.departure||b.to||'—'}</td><td style="font-weight:700">${b.price||0}€</td></tr>`).join('')+`</tbody>`;
+}
+
+function goTo(page,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  if(btn)btn.classList.add('active');
+}
+function openAddModal(){editId=null;['m-name','m-zone','m-rent','m-clean','m-price','m-comp'].forEach(id=>document.getElementById(id).value='');document.getElementById('m-emoji').value='🏠';document.getElementById('modal-error').style.display='none';document.getElementById('modal').classList.add('open');}
+function openEdit(id){const a=apparts.find(x=>x.id===id);if(!a)return;editId=id;document.getElementById('m-name').value=a.name||'';document.getElementById('m-zone').value=a.zone||'';document.getElementById('m-emoji').value=a.emoji||'🏠';document.getElementById('m-rent').value=a.rent||'';document.getElementById('m-clean').value=a.cleaner||'';document.getElementById('m-price').value=a.price||'';document.getElementById('m-comp').value=a.comp||'';document.getElementById('modal-error').style.display='none';document.getElementById('modal').classList.add('open');}
+function closeModal(){document.getElementById('modal').classList.remove('open')}
+function openAddResModal(){document.getElementById('mr-apt').innerHTML=apparts.map(a=>`<option value="${a.id}">${a.emoji||'🏠'} ${a.name}</option>`).join('');document.getElementById('modal-res').classList.add('open');}
+function closeResModal(){document.getElementById('modal-res').classList.remove('open')}
+
+async function saveAppart(){
+  const name=document.getElementById('m-name').value.trim();if(!name){showErr('modal-error','Nom obligatoire');return}
+  const btn=document.getElementById('btn-save-appart');btn.disabled=true;btn.textContent='…';
+  const price=+document.getElementById('m-price').value||0;
+  const body={user_id:currentUser.user.id,name,zone:document.getElementById('m-zone').value||'',emoji:document.getElementById('m-emoji').value||'🏠',rent:+document.getElementById('m-rent').value||0,cleaner:+document.getElementById('m-clean').value||0,price,comp:+document.getElementById('m-comp').value||0,ai_rec:Math.round(price*1.08),booked:false,auto_pricing:true,has_event:false};
+  try{
+    if(editId){await sbFetch(`appartements?id=eq.${editId}`,{method:'PATCH',body:JSON.stringify(body)});const i=apparts.findIndex(a=>a.id===editId);if(i>=0)apparts[i]={...apparts[i],...body};showToast('✓ Modifié');}
+    else{const res=await sbFetch('appartements',{method:'POST',body:JSON.stringify(body)});const c=await res.json();apparts.push(Array.isArray(c)&&c[0]?c[0]:{...body,id:Date.now().toString()});showToast('✓ Ajouté');}
+    closeModal();renderAll();
+  }catch(e){showErr('modal-error','Erreur');}
+  btn.disabled=false;btn.textContent='✓ Enregistrer';
+}
+
+async function saveReservation(){
+  const aptId=document.getElementById('mr-apt').value;const from=document.getElementById('mr-from').value;const to=document.getElementById('mr-to').value;
+  if(!from||!to){showErr('modal-res-error','Dates obligatoires');return}
+  const nights=Math.round((new Date(to)-new Date(from))/(1000*60*60*24));
+  const body={user_id:currentUser.user.id,appartement_id:aptId,guest_name:document.getElementById('mr-guest').value,date_from:from,date_to:to,price_total:+document.getElementById('mr-price').value||0,platform:document.getElementById('mr-platform').value,status:'confirmed',nights};
+  try{const res=await sbFetch('reservations',{method:'POST',body:JSON.stringify(body)});const c=await res.json();reservations.unshift(Array.isArray(c)&&c[0]?c[0]:{...body,id:Date.now().toString()});closeResModal();renderAll();showToast('✓ Réservation ajoutée');}
+  catch(e){showErr('modal-res-error','Erreur');}
+}
+
+async function toggleBooked(id,val){await sbFetch(`appartements?id=eq.${id}`,{method:'PATCH',body:JSON.stringify({booked:val})});const a=apparts.find(x=>x.id===id);if(a)a.booked=val;renderAll();}
+async function toggleAutoPricing(id,val){await sbFetch(`appartements?id=eq.${id}`,{method:'PATCH',body:JSON.stringify({auto_pricing:val})});const a=apparts.find(x=>x.id===id);if(a)a.auto_pricing=val;renderPricingTable();}
+async function applyAI(id,rec){await sbFetch(`appartements?id=eq.${id}`,{method:'PATCH',body:JSON.stringify({price:rec})});const a=apparts.find(x=>x.id===id);if(a)a.price=rec;renderAll();showToast('✓ Prix appliqué : '+rec+'€');}
+async function deleteAppart(id){if(!confirm('Supprimer ?'))return;await sbFetch(`appartements?id=eq.${id}`,{method:'DELETE'});apparts=apparts.filter(a=>a.id!==id);renderAll();}
+async function saveProfile(){const name=document.getElementById('set-name').value.trim();await sbFetch(`profiles?id=eq.${currentProfile.id}`,{method:'PATCH',body:JSON.stringify({name})});currentProfile.name=name;renderSidebar();showToast('✓ Sauvegardé');}
+
+async function runGlobal(){
+  const btn=document.getElementById('btn-global');const zone=document.getElementById('global-result');
+  btn.disabled=true;btn.textContent='⏳…';
+  zone.innerHTML=`<div class="ai-bubble" style="margin-bottom:1rem"><div class="ai-bubble-head"><div class="ai-dot"></div> PriceBot analyse…</div><div class="ai-bubble-text"><div class="typing"><span></span><span></span><span></span></div></div></div>`;
+  if(!apparts.length){zone.innerHTML=`<div class="ai-bubble" style="margin-bottom:1rem"><div class="ai-bubble-head">🤖</div><div class="ai-bubble-text">Ajoutez des appartements d'abord.</div></div>`;btn.disabled=false;btn.innerHTML='🤖 Analyse globale';return;}
+  const ctx=apparts.map(a=>`${a.name}: prix=${a.price}€, plancher=${floor(a)}€, ${a.booked?'loué':'libre'}`).join('\n');
+  try{
+    const res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:500,system:"Tu es PriceBot, IA pricing Sublyfe. Analyses courtes, chiffrées, actionnables. Français, emojis.",messages:[{role:"user",content:`${ctx}\nBriefing rapide ?`}]})});
+    const data=await res.json();const text=data.content?.find(b=>b.type==='text')?.text||"Indisponible.";
+    zone.innerHTML=`<div class="ai-bubble" style="margin-bottom:1rem"><div class="ai-bubble-head">🤖 PriceBot</div><div class="ai-bubble-text">${text.replace(/\n/g,'<br/>')}</div></div>`;
+  }catch(e){zone.innerHTML=`<div class="ai-bubble" style="margin-bottom:1rem"><div class="ai-bubble-head">⚠️</div><div class="ai-bubble-text">IA indisponible.</div></div>`;}
+  btn.disabled=false;btn.innerHTML='🤖 Analyse globale';
+}
+
+async function askAI(id){
+  const a=apparts.find(x=>x.id===id);if(!a)return;
+  document.getElementById('ai-row-'+id).style.display='table-row';
+  document.getElementById('ai-bubble-'+id).innerHTML=`<div class="ai-bubble"><div class="ai-bubble-head"><div class="ai-dot"></div> Analyse…</div><div class="ai-bubble-text"><div class="typing"><span></span><span></span><span></span></div></div></div>`;
+  try{
+    const res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:400,system:"PriceBot Sublyfe. 3-4 phrases, chiffres, emojis.",messages:[{role:"user",content:`${a.name}: prix=${a.price}€, reco=${a.ai_rec||Math.round(a.price*1.08)}€, plancher=${floor(a)}€, ${a.booked?'loué':'libre'}. Prix ce soir ?`}]})});
+    const data=await res.json();const text=data.content?.find(b=>b.type==='text')?.text||"Indisponible.";
+    document.getElementById('ai-bubble-'+id).innerHTML=`<div class="ai-bubble"><div class="ai-bubble-head">🤖 ${a.name}</div><div class="ai-bubble-text">${text.replace(/\n/g,'<br/>')}</div></div>`;
+  }catch(e){document.getElementById('ai-bubble-'+id).innerHTML=`<div class="ai-bubble"><div class="ai-bubble-head">⚠️</div><div class="ai-bubble-text">Indisponible.</div></div>`;}
+}
+
+// Init — affiche auth immédiatement, charge session si dispo
+(async function(){
+  document.getElementById('loading').style.display='none';
+  document.getElementById('auth-screen').style.display='flex';
+  try{
+    const storedKey=localStorage.getItem('smoobu_key');
+    if(storedKey)smoobuKey=storedKey;
+    const stored=localStorage.getItem('sb_session');
+    if(stored){
+      currentUser=JSON.parse(stored);
+      document.getElementById('auth-screen').style.display='none';
+      document.getElementById('loading').style.display='flex';
+      await loadApp();
+    }
+  }catch(e){
+    try{localStorage.removeItem('sb_session');}catch(e2){}
+    document.getElementById('loading').style.display='none';
+    document.getElementById('auth-screen').style.display='flex';
+  }
+})();
+</script>
+</body>
+</html>
